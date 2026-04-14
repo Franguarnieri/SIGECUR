@@ -1,0 +1,46 @@
+version: '3.9'
+
+services:
+  # ==============================
+  # PostgreSQL Database
+  # ==============================
+  db:
+    image: postgres:16-alpine
+    container_name: sigecur_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: sigecur_db
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ==============================
+  # Backend API
+  # ==============================
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sigecur_api
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/sigecur_db?schema=public
+    ports:
+      - '3000:3000'
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+    driver: local
