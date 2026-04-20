@@ -2,7 +2,7 @@ version: '3.9'
 
 services:
   # ==============================
-  # PostgreSQL Database
+  # PostgreSQL
   # ==============================
   db:
     image: postgres:16-alpine
@@ -23,7 +23,7 @@ services:
       retries: 5
 
   # ==============================
-  # Backend API
+  # SIGECUR API (.NET 8)
   # ==============================
   api:
     build:
@@ -31,12 +31,13 @@ services:
       dockerfile: Dockerfile
     container_name: sigecur_api
     restart: unless-stopped
-    env_file:
-      - .env
     environment:
-      DATABASE_URL: postgresql://postgres:postgres@db:5432/sigecur_db?schema=public
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=sigecur_db;Username=postgres;Password=postgres"
+      Jwt__AccessSecret: "CHANGE_IN_PRODUCTION_MIN_32_CHARS_ACCESS"
+      Jwt__RefreshSecret: "CHANGE_IN_PRODUCTION_MIN_32_CHARS_REFRESH"
     ports:
-      - '3000:3000'
+      - '8080:8080'
     depends_on:
       db:
         condition: service_healthy

@@ -1,44 +1,31 @@
 # ==============================
-# Stage 1: Builder
+# Stage 1: Build
 # ==============================
-FROM node:20-alpine AS builder
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /src
 
-WORKDIR /app
+COPY *.csproj ./
+RUN dotnet restore
 
-# Copy dependency manifests first (layer cache optimization)
-COPY package*.json ./
-COPY prisma ./prisma/
-
-RUN npm ci
-
-# Copy source
 COPY . .
-
-# Generate Prisma client and build
-RUN npm run prisma:generate
-RUN npm run build
+RUN dotnet publish -c Release -o /app/publish --no-restore
 
 # ==============================
-# Stage 2: Production runner
+# Stage 2: Runtime
 # ==============================
-FROM node:20-alpine AS runner
-
+FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
 WORKDIR /app
 
-ENV NODE_ENV=production
-
-# Copy only production artifacts
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/prisma ./prisma
-COPY --from=builder /app/package*.json ./
+ENV ASPNETCORE_ENVIRONMENT=Production
+ENV ASPNETCORE_URLS=http://+:8080
 
 # Non-root user for security
-RUN addgroup --system --gid 1001 nodejs
-RUN adduser --system --uid 1001 nestjs
-USER nestjs
+RUN addgroup --system --gid 1001 appgroup \
+    && adduser --system --uid 1001 --ingroup appgroup appuser
+USER appuser
 
-EXPOSE 3000
+COPY --from=build /app/publish .
 
-# Run migrations then start the server
-CMD ["sh", "-c", "npx prisma migrate deploy && node dist/main"]
+EXPOSE 8080
+
+ENTRYPOINT ["dotnet", "Sigecur.Api.dll"]

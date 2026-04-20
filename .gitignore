@@ -1,43 +1,34 @@
-# Dependencies
-node_modules/
-/.pnp
-.pnp.js
+## .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+*.DotSettings.user
 
-# Build output
-/dist/
-/build/
+## Publish output
+/publish/
 
-# Environment files
+## Secrets / Environment
+appsettings.Local.json
+appsettings.*.local.json
 .env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
 
-# Logs
-logs/
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-
-# Editor
-.vscode/
+## Rider / VS Code
 .idea/
-*.swp
-*.swo
+.vscode/
 
-# OS
+## OS
 .DS_Store
 Thumbs.db
 
-# Test coverage
-/coverage/
+## Logs
+logs/
+*.log
 
-# TypeScript cache
-*.tsbuildinfo
+## EF Core (keep migrations in source control)
+# Migrations/ ← NO: migrations MUST be in source control
 
-# Prisma
-# Keep schema and migrations in source control
-# But ignore local migrations if needed
+## Test results
+TestResults/
+coverage/
