@@ -1,0 +1,47 @@
+version: '3.9'
+
+services:
+  # ==============================
+  # PostgreSQL
+  # ==============================
+  db:
+    image: postgres:16-alpine
+    container_name: sigecur_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: sigecur_db
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ==============================
+  # SIGECUR API (.NET 8)
+  # ==============================
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sigecur_api
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=sigecur_db;Username=postgres;Password=postgres"
+      Jwt__AccessSecret: "CHANGE_IN_PRODUCTION_MIN_32_CHARS_ACCESS"
+      Jwt__RefreshSecret: "CHANGE_IN_PRODUCTION_MIN_32_CHARS_REFRESH"
+    ports:
+      - '8080:8080'
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+    driver: local
